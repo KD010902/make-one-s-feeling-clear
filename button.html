@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <title>Nút bấm tình yêu</title>
+    <link rel="stylesheet" href="./button.css">
+</head>
+<body>
+    <img src="https://i.ibb.co/YTDv4bwN/Thanh-Nguyet.jpg" class="Thanh_Nguyệt" alt="Thanh Nguyệt" style="width: 100px; cursor: pointer;">   
+    <img src="https://i.pinimg.com/originals/ed/35/f8/ed35f861be81be2548e514085fb19385.gif" class="Nyan-Cat" id="nyan-cat" alt="Nyan Cat" style="width: 100px; cursor: pointer;">
+    <img src="./cloud.png" alt="Cloud 1" class="floating-cloud-1">
+    <img src="./cloud.png" alt="Cloud 2" class="floating-cloud-2">
+    <div class="key-button" onclick="showRandomMessage(event)" style="font-size: 50px; cursor: pointer; text-align: center; margin-top: 50px; user-select: none;">
+        <span>❤️</span>
+    </div>
+    <audio id="popsound">
+        <source src="./pop.mp3" type="audio/mpeg" />
+    </audio>
+    <audio id="meosound">
+        <source src="./style_pop.mp3" type="audio/mpeg" />
+    </audio>
+
+    <audio id="bg1" loop>
+        <source src="./TikTokĐLTTAĐ.mp4" type="audio/mpeg" />
+    </audio>
+    <audio id="bg2" loop>
+        <source src="./Iloveyou.mp4" type="audio/mpeg" />
+    </audio>
+    <script src="./button.js"></script>
+</body>
+</html>

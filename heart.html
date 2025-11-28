@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Heart Formation - Anh yêu em Thanh Nguyệt</title>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.136.0/build/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000; 
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Container chứa chữ để căn giữa tuyệt đối */
+        #text-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* Kỹ thuật căn giữa chính xác nhất */
+            z-index: 10;
+            width: 100%;
+            text-align: center;
+            pointer-events: none; /* Để bấm xuyên qua chữ được */
+        }
+
+        #love-text {
+            color: #ff2d55;
+            font-family: 'Dancing Script', cursive;
+            opacity: 0; /* Ẩn mặc định để chờ GSAP */
+            
+            /* Responsive Font Size: */
+            font-size: 50px; 
+            
+            /* Hiệu ứng phát sáng neon */
+            text-shadow: 
+                0 0 10px rgba(255, 45, 85, 0.8),
+                0 0 20px rgba(255, 45, 85, 0.6),
+                0 0 30px rgba(255, 45, 85, 0.4);
+            
+            /* Đảm bảo chữ không bị xuống dòng xấu xí */
+            white-space: nowrap; 
+        }
+
+        /* Tùy chỉnh riêng cho điện thoại (Màn hình nhỏ hơn 768px) */
+        @media (max-width: 768px) {
+            #love-text {
+                font-size: 28px; /* Nhỏ hơn để lọt vào lòng trái tim trên đt */
+            }
+        }
+
+        /* === CSS CHO ẢNH THANH NGUYỆT === */
+        #thanh-nguyet-heart {
+            position: absolute;
+            width: 100px; /* Kích thước ảnh */
+            height: 100px;
+            border-radius: 50%; /* Hình tròn */
+            border: 3px solid #ff2d55; /* Viền đỏ */
+            object-fit: cover; /* Đảm bảo ảnh đầy đủ trong khung tròn */
+            opacity: 0; /* Ẩn ban đầu, GSAP sẽ làm hiện */
+            z-index: 15; /* Nằm trên trái tim 3D */
+            /* Vị trí ban đầu sẽ được GSAP thiết lập */
+        }
+
+        /* === CSS CHO CHỮ "360°" === */
+        #degree-text {
+            position: absolute;
+            color: #ff2d55;
+            font-family: 'Poppins', sans-serif; /* Font khác cho chữ số */
+            font-size: 1.2em;
+            opacity: 0; /* Ẩn ban đầu, GSAP sẽ làm hiện */
+            z-index: 16; /* Nằm trên ảnh Thanh Nguyệt */
+            pointer-events: none;
+            white-space: nowrap;
+            text-shadow: 0 0 5px rgba(255, 45, 85, 0.5);
+            /* Vị trí ban đầu sẽ được GSAP thiết lập */
+        }
+
+        /* === AUDIO ICON (Tùy chọn: nút bật/tắt nhạc) === */
+        #audio-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 30px;
+            color: #ff2d55;
+            cursor: pointer;
+            z-index: 100;
+            text-shadow: 0 0 5px rgba(255, 45, 85, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<audio id="background-music" loop>
+    <source src="./TikTokĐLTTAĐ.mp4" type="audio/mpeg" /> </audio>
+
+<div id="audio-control">
+    🔈
+</div>
+<img id="thanh-nguyet-heart" src="https://i.ibb.co/YTDv4bwN/Thanh-Nguyet.jpg" alt="Thanh Nguyệt"width="150" height="150" />
+<span id="degree-text"></span>
+<div id="text-container">
+    <div id="love-text">Thanh Nguyệt</div>
+</div>
+<script>
+console.clear();
+/* === SETUP THREE.JS === */
+const scene = new THREE.Scene();
+const isMobile = window.innerWidth < 768;
+const cameraDistance = isMobile ? 900 : 600; 
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 5000);
+camera.position.z = cameraDistance;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio > 1 ? 2 : 1);
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+renderer.setClearColor(0x000000);
+/* === TẠO HÌNH TRÁI TIM === */
+function heartShape(t) {
+    let x = 16 * Math.pow(Math.sin(t), 3);
+    let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return new THREE.Vector3(x, y, 0);
+}
+const particlesCount = 3000;
+const geometry = new THREE.BufferGeometry();
+const positions = new Float32Array(particlesCount * 3);
+const particlesData = []; 
+for (let i = 0; i < particlesCount; i++) {
+    let t = Math.random() * Math.PI * 2;
+    let p = heartShape(t);
+    // Tọa độ đích (Hình trái tim)
+    let targetX = p.x * 12;
+    let targetY = p.y * 12;
+    let targetZ = (Math.random() - 0.5) * 60;
+    // Tọa độ bắt đầu (Vụ nổ)
+    let startX = (Math.random() - 0.5) * 3000;
+    let startY = (Math.random() - 0.5) * 3000;
+    let startZ = (Math.random() - 0.5) * 3000;
+    positions[i * 3] = startX;
+    positions[i * 3 + 1] = startY;
+    positions[i * 3 + 2] = startZ;
+    particlesData.push({
+        x: startX, y: startY, z: startZ,
+        tx: targetX, ty: targetY, tz: targetZ,
+        idx: i
+    });
+}
+geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+const material = new THREE.PointsMaterial({
+    color: 0xff2d55,
+    size: isMobile ? 5 : 4,
+    transparent: true,
+    opacity: 0.8,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending
+});
+const particles = new THREE.Points(geometry, material);
+scene.add(particles);
+/* === GSAP ANIMATIONS === */
+// 1. Hạt bay vào tạo hình trái tim
+particlesData.forEach((p) => {
+    gsap.to(p, {
+        x: p.tx, y: p.ty, z: p.tz,
+        duration: 2.5 + Math.random() * 2,
+        delay: Math.random() * 1.5,
+        ease: "elastic.out(1, 0.5)",
+        onUpdate: () => {
+            positions[p.idx * 3] = p.x;
+            positions[p.idx * 3 + 1] = p.y;
+            positions[p.idx * 3 + 2] = p.z;
+        }
+    });
+});
+// 2. Trái tim xoay nhẹ
+gsap.to(particles.rotation, {
+    y: Math.PI / 6,
+    duration: 4,
+    repeat: -1,
+    yoyo: true,
+    ease: "sine.inOut"
+});
+// 3. Trái tim đập thình thịch
+gsap.to(particles.scale, {
+    x: 1.05, y: 1.05, z: 1.05,
+    duration: 0.5, 
+    repeat: -1,
+    yoyo: true,
+    ease: "power1.inOut",
+    delay: 3.5 
+});
+// 4. Hiện chữ "Thanh Nguyệt"
+gsap.to("#love-text", {
+    opacity: 1,
+    scale: 1,
+    duration: 2,
+    delay: 3,
+    ease: "power2.out"
+});
+
+// === GSAP ANIMATION CHO ẢNH THANH NGUYỆT VÀ CHỮ "360°" ===
+const thanhNguyetHeart = document.getElementById('thanh-nguyet-heart');
+const degreeText = document.getElementById('degree-text');
+// Điểm tâm xoay (tâm màn hình)
+const centerX = window.innerWidth / 2;
+const centerY = window.innerHeight / 2;
+// Bán kính quỹ đạo xoay của ảnh (tùy chỉnh)
+const orbitRadius = isMobile ? 120 : 150; 
+const imageSize = isMobile ? 80 : 100; // Kích thước ảnh Thanh Nguyệt
+// GSAP để hiện ảnh và chữ "360°"
+gsap.to(thanhNguyetHeart, {
+    opacity: 1,
+    width: imageSize,
+    height: imageSize,
+    duration: 1.5,
+    delay: 4, // Hiện ảnh sau khi chữ "Thanh Nguyệt" hiện
+    ease: "power2.out"
+});
+gsap.to(degreeText, {
+    opacity: 1,
+    duration: 1.5,
+    delay: 4.5, // Hiện chữ "360°" sau ảnh một chút
+    ease: "power2.out"
+});
+
+// Timeline để điều khiển vị trí xoay
+const orbitTimeline = gsap.timeline({ repeat: -1, ease: "none", delay: 4 }); // Bắt đầu sau 4s
+
+orbitTimeline.to({}, { // Empty tween để xác định thời gian
+    duration: 10, // Thời gian 1 vòng xoay
+    onUpdate: function() {
+        const angle = this.progress() * Math.PI * 2; // Góc từ 0 đến 2PI
+        // Vị trí ảnh
+        const imageX = centerX + orbitRadius * Math.cos(angle) - imageSize / 2;
+        const imageY = centerY + orbitRadius * Math.sin(angle) - imageSize / 2;
+        thanhNguyetHeart.style.left = `${imageX}px`;
+        thanhNguyetHeart.style.top = `${imageY}px`;
+        // Vị trí chữ "360°" (điều chỉnh vị trí tương đối với ảnh)
+        const textOffset = isMobile ? 50 : 60; // Khoảng cách từ ảnh đến chữ
+        const textX = imageX + textOffset * Math.cos(angle + Math.PI / 2) + imageSize / 2; // Đặt bên ngoài ảnh
+        const textY = imageY + textOffset * Math.sin(angle + Math.PI / 2) + imageSize / 2;
+        degreeText.style.left = `${textX}px`;
+        degreeText.style.top = `${textY}px`;
+
+        // Chỉnh hướng của chữ "360°" để nó luôn quay theo hướng đọc (tùy chọn)
+        degreeText.style.transform = `translate(-50%, -50%) rotate(${angle * (180/Math.PI) - 90}deg)`; 
+    }
+});
+/* === RENDER === */
+function render() {
+    geometry.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+    requestAnimationFrame(render);
+}
+render();
+/* === RESIZE THÔNG MINH === */
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    const isMobileNow = window.innerWidth < 768;
+    camera.position.z = isMobileNow ? 900 : 600;
+    // Cập nhật lại centerXY khi resize
+    centerX = window.innerWidth / 2;
+    centerY = window.innerHeight / 2;
+}
+window.addEventListener("resize", onWindowResize);
+/* === XỬ LÝ NHẠC NỀN === */
+const backgroundMusic = document.getElementById('background-music');
+const audioControl = document.getElementById('audio-control');
+let isPlaying = false; // Trạng thái nhạc
+// Hàm bắt đầu nhạc (chỉ gọi 1 lần khi có tương tác)
+function startMusicOnce() {
+    if (!isPlaying) {
+        backgroundMusic.volume = 0.4; // Đặt âm lượng nhỏ lại
+        backgroundMusic.play().then(() => {
+            isPlaying = true;
+            audioControl.textContent = '🔊'; // Đổi icon sang đang phát
+        }).catch((error) => {
+            console.error("Không thể tự động phát nhạc:", error);
+            // Có thể hiện nút play nếu trình duyệt chặn
+        });
+    }
+    // Xóa listener sau khi nhạc đã chạy lần đầu
+    document.removeEventListener('click', startMusicOnce);
+    document.removeEventListener('touchstart', startMusicOnce);
+}
+// Bắt sự kiện click/touch đầu tiên trên body để chạy nhạc
+document.addEventListener('click', startMusicOnce);
+document.addEventListener('touchstart', startMusicOnce);
+// Nút điều khiển nhạc
+audioControl.addEventListener('click', () => {
+    if (isPlaying) {
+        backgroundMusic.pause();
+        isPlaying = false;
+        audioControl.textContent = '🔇'; // Icon tắt tiếng
+    } else {
+        backgroundMusic.play();
+        isPlaying = true;
+        audioControl.textContent = '🔊'; // Icon đang phát
+    }
+});
+</script>
+</body>
+</html>
